@@ -4,7 +4,14 @@ from pynput.keyboard import Controller as KeyboardController, Key,KeyCode
 from pynput.mouse import Button, Controller as MouseController
 import socket
 import threading
+import pyautogui
 
+SCREEN_W, SCREEN_H = pyautogui.size()
+one_comp_print_test = False
+
+def set_one_comp_print_test():
+    global one_comp_print_test
+    one_comp_print_test = True
 
 
 def create_client(ip = "127.0.0.1",port = 1337):
@@ -19,30 +26,46 @@ def keyboard_clicker_thread(client_socket,exit_df = os._exit):
         keyboard = KeyboardController()
         socket_file = client_socket.makefile("r", encoding="utf-8")
         while True:
-            key = socket_file.readline()
-            if not key:
+            msg = socket_file.readline()
+            if not msg:
                 break
-            key = key.rstrip("\n")
-            key_arr = key.split(":")
 
-            if key_arr[0] == "CHAR":
-                key = key_arr[1]
+            parts = msg.rstrip("\n").split(":", 2)
+            if len(parts) != 3:
+                continue
+            action, kind, value = parts
 
-            elif key_arr[0] == "SPECIAL":
-                key = getattr(Key, key_arr[1])
+            try:
+                if kind == "CHAR":
+                    key = value
+                elif kind == "SPECIAL":
+                    key = getattr(Key, value, None)
+                elif kind == "VK":
+                    key = KeyCode.from_vk(int(value))
+                else:
+                    continue
 
-            elif key_arr[0] == "VK":
-                key = KeyCode.from_vk(int(key_arr[1]))
+                if key is None:
+                    continue
 
-            keyboard.press(key)
+                if action == "DOWN":
+                    if one_comp_print_test:
+                        print(key + " DOWN")
+                    else:
+                        keyboard.press(key)
+                elif action == "UP":
+                    if one_comp_print_test:
+                        print(key + " UP")
+                    else:
+                        keyboard.release(key)
+            except Exception as e:
+                print(f"Bad key message {msg!r}: {e}")
     except ConnectionError:
         print("Client disconnected")
-        exit_df(0) 
-    except ConnectionResetError:
-        print("Client disconnected")
-        exit_df(0) 
+        exit_df(0)
 
-def mouse_handeler_thread(client_socket,exit_df = os._exit):
+
+def mouse_handeler_thread(client_socket, exit_df=os._exit):
     try:
         mouse = MouseController()
         socket_file = client_socket.makefile("r", encoding="utf-8")
@@ -50,31 +73,36 @@ def mouse_handeler_thread(client_socket,exit_df = os._exit):
             message = socket_file.readline()
             if not message:
                 break
-            message = message.strip()
-            mouse_moves(mouse,message)
+            try:
+                if one_comp_print_test:
+                    print(message.strip())
+                else:
+                    mouse_moves(mouse, message.strip())
+                
+            except Exception as e:
+                print(f"Bad mouse message {message!r}: {e}")
     except ConnectionError:
         print("Client disconnected")
         exit_df(0)
-    except ConnectionResetError:
-        print("Client disconnected")
-        exit_df(0) 
 
 
 def mouse_moves(mouse,message):
     message = message.split(",")
-    if("move" == message[0]):
-        mouse.move(float(message[1]), float(message[2]))
+    type = message[0]
 
-    elif("click" == message[0]):
-        mouse.move(float(message[1]), float(message[2]))
-        if (message[4] == "True"):
-            mouse.press(getattr(Button,message[3]))
+    x = int(float(message[1]) * SCREEN_W)
+    y = int(float(message[2]) * SCREEN_H)
+    mouse.position = (x, y)
+
+    if type == "click":
+        button = getattr(Button, message[3])
+        if message[4] == "True":
+            mouse.press(button)
         else:
-            mouse.release(getattr(Button,message[3]))
+            mouse.release(button)
 
-    elif("scroll" == message[0]):
-        mouse.move(float(message[1]), float(message[2]))
-        mouse.scroll(float(message[3]), float(message[4]))
+    elif type == "scroll":
+        mouse.scroll(int(float(message[3])), int(float(message[4])))
 
 
 

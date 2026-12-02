@@ -1,10 +1,13 @@
 
+import hmac
 import os
 import socket
 import threading
 from mouse_and_keyboard.controller import keyboard_lisener_thread,mouse_lisener_thread
 from screen.controller import server_screen_thread, exit_df
 
+PASSWORD = "Remote_control"  
+CHANNELS = ("KEYBOARD", "MOUSE", "SCREEN")
 
 def create_server(port = 1337):
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -17,25 +20,55 @@ def create_server(port = 1337):
 def accept_client(server_socket):
     client_socket, client_address = server_socket.accept()
     print(f"Connection established with {client_address}")
-    return client_socket
+    try:
+        client_socket.settimeout(5)
+        channel, no_use, password = read_line(client_socket).partition(":")
+        if channel not in CHANNELS or not hmac.compare_digest(password.encode(), PASSWORD.encode()):
+            raise ConnectionError("bad auth")
+        client_socket.settimeout(None)
+        print(f"Connection established with {client_address} ({channel})")
+        return channel, client_socket
+    except OSError:
+        print(f"Rejected connection from {client_address}")
+        client_socket.close()
+        return None
 
-    
 
-def main(server_socket):    
-    client_socket = accept_client(server_socket)
-    thread_keyboard = threading.Thread(target= keyboard_lisener_thread, args=(client_socket,exit_df),daemon=True,)
+def read_line(sock, max_len=128):
+    data = b""
+    while not data.endswith(b"\n"):
+        ch = sock.recv(1)
+        if not ch:
+            raise ConnectionError("closed")
+        data += ch
+        if len(data) > max_len:
+            raise ConnectionError("line too long")
+    return data.decode(errors="ignore").strip()
+
+
+def accept_all(server_socket):
+    sockets = {}
+    while len(sockets) < len(CHANNELS):
+        result = accept_client(server_socket)
+        if result is None:
+            continue
+        channel, sock = result
+        if channel in sockets:
+            sockets[channel].close()
+        sockets[channel] = sock
+    return sockets
+
+
+def main(server_socket):
+    sockets = accept_all(server_socket)
+
+    thread_keyboard = threading.Thread(target=keyboard_lisener_thread, args=(sockets["KEYBOARD"], exit_df), daemon=True)
     thread_keyboard.start()
 
-    client_socket = accept_client(server_socket)
-    thread_mouse = threading.Thread(target= mouse_lisener_thread, args=(client_socket,),daemon=True,)
+    thread_mouse = threading.Thread(target=mouse_lisener_thread, args=(sockets["MOUSE"],), daemon=True)
     thread_mouse.start()
 
-    client_socket = accept_client(server_socket)
-    thread_screen = threading.Thread(target= server_screen_thread, args=(client_socket,),daemon=True,)
-    thread_screen.start()
-   
-    while (thread_keyboard.is_alive() and thread_mouse.is_alive() and thread_screen.is_alive()):
-        thread_screen.join(timeout=0.5)
+    server_screen_thread(sockets["SCREEN"])
 
 
 

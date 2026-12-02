@@ -35,7 +35,6 @@ def get_data(client_socket,size):
 
 def exit_df(num=0):
     print("end the pro")
-    cv2.waitKey(0)
     os._exit(num)
 
 
