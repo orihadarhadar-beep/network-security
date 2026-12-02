@@ -14,4 +14,4 @@ auth_key2.txt
 cached_hashes.txt
 *.yar
 .venv/
-__pycache__/
+
