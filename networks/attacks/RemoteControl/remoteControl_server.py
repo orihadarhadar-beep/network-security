@@ -5,6 +5,14 @@ import socket
 import threading
 from mouse_and_keyboard.controller import keyboard_lisener_thread,mouse_lisener_thread
 from screen.controller import server_screen_thread, exit_df
+"""
+to run on linox virt run this:
+cd ~/remote
+source venv/bin/activate
+python remoteControl_client.py
+"""
+
+
 
 PASSWORD = "Remote_control"  
 CHANNELS = ("KEYBOARD", "MOUSE", "SCREEN")

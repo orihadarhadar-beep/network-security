@@ -8,6 +8,9 @@ from PIL import Image
 
 SIZE_BITS = 4
 ESC_KEY_ASCII = 27
+WINDOW_NAME = "Remote Screen"
+
+
 def create_server(port = 1337):
     server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     server_socket.bind(("0.0.0.0", port)) 
@@ -40,6 +43,9 @@ def exit_df(num=0):
 
 def server_screen_thread(client_socket):
     try:
+        cv2.namedWindow(WINDOW_NAME, cv2.WINDOW_NORMAL)
+        cv2.setWindowProperty(WINDOW_NAME, cv2.WND_PROP_ASPECT_RATIO, cv2.WINDOW_KEEPRATIO)
+        cv2.setWindowProperty(WINDOW_NAME, cv2.WND_PROP_FULLSCREEN, cv2.WINDOW_FULLSCREEN)
         while True:
             size = get_data(client_socket,SIZE_BITS)
             frame_size = struct.unpack(">L", size)[0]
@@ -51,7 +57,7 @@ def server_screen_thread(client_socket):
             pil_image = Image.open(frame_data)
             frame = cv2.cvtColor(np.array(pil_image), cv2.COLOR_RGB2BGR)
 
-            cv2.imshow("Remote Screen", frame)
+            cv2.imshow(WINDOW_NAME, frame)
 
             if cv2.waitKey(1) & 0xFF == ESC_KEY_ASCII:
                 exit_df()
