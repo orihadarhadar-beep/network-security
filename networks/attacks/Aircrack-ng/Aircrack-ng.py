@@ -2,7 +2,8 @@ from deauthentication import deauthentication,get_macs
 from  password_generator import gen_pass
 from scapy.all import get_if_list
 import subprocess
-path = "networks\\attacks\\Aircrack-ng\\1000-most-common-passwords.txt"
+from unittest.mock import patch
+path = "networks\\attacks\\Aircrack-ng\\passwords.txt"
 
 """
 this script is designed to automate the process of capturing WPA/WPA2 handshakes and attempting to crack the Wi-Fi password using a dictionary attack. It utilizes the Scapy library for packet manipulation and the Aircrack-ng suite for password verification.
@@ -72,6 +73,7 @@ class Aircrack:
                 mac = list(macs.keys())[0]
         set_channel(iface, macs[mac]["channel"])
         cyper_msg = deauthentication().get_cyper_msg(mac, list(macs[mac]["clients"])[0], iface)
+        cyper_msg["ssid"] = macs[mac]["ssid"] if cyper_msg["ssid"] == "<UKNOWEN>" else cyper_msg["ssid"]
         password = gen_pass(cyper_msg,path)
         self.connect(password, mac, macs[mac]["ssid"])
 
@@ -113,8 +115,12 @@ class Aircrack:
 
 
 if __name__ == "__main__":
-    aircrack = Aircrack()
-    aircrack.Hack_in()
+    with patch("subprocess.run") as mock_run:
+        mock_run.return_value.returncode = 0
+        air = Aircrack()
+
+        print(air.connect("12345678","AA:BB:CC:DD:EE:FF","TestNet",))
+        #air.Hack_in()
 
 
 
