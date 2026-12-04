@@ -74,13 +74,13 @@ def get_list(path=path):
         print(f"Error: Password list file '{path}' not found.")
     return []
 
-def gen_pass(cyper_msg,list_path = path,check_pass_func = None,arg = None):
+def gen_pass(cyper_msg,list_path = path,check_pass_func = None,arg = None,start_index = 0):
     if check_pass_func is None:
         verifier = WiFiVerifier()
         check_pass_func = verifier.check_pass
     
-    top_pass_list = get_list(list_path)
-    x = 0
+    top_pass_list = get_list(list_path)[start_index:]
+    x = start_index + 1
     for password in top_pass_list:
         password = password.strip()
         if check_pass_func(password,cyper_msg,arg):
@@ -96,7 +96,6 @@ def gen_pass(cyper_msg,list_path = path,check_pass_func = None,arg = None):
 
 if __name__ == "__main__":
     verifier = WiFiVerifier()
-    msg_to_chack = 2
     # Mathematically valid test data for password "password123" and network "TestNet"
     cyper_msg = {
         "ssid": "TestNet",
@@ -130,10 +129,10 @@ if __name__ == "__main__":
     found = gen_pass(cy_msg, path, verifier.check_pass)
     print("Found password from list:", found)
 
-    print(cyp_msg["ssid"])
-    print("Direct check ('12345678'):", verifier.check_pass("12345678", cyp_msg))
-    found = gen_pass(cyp_msg, path, verifier.check_pass)
-    print("Found password from list:", found)
+    #print(cyp_msg["ssid"])
+    #print("Direct check ('12345678'):", verifier.check_pass("12345678", cyp_msg))
+    #found = gen_pass(cyp_msg, path, verifier.check_pass)
+    #print("Found password from list:", found)
 
 
     msg = {'ssid': 'ikeriri-5g', 'ap_mac': '50:0f:80:70:18:d0', 'client_mac': '40:40:a7:50:73:db', 'anonce': '15adf473164f43a34f211ebc34495b588af5b915c0dd4478f5fbc89d2f7bd0fa', 'snonce': '1b9717293f9d9d6979d94b36dbc9d83418bbce09f72edc1e1ae4fd79821ffda4', 'mic': '2f8e7921e572afd75a7c898e625ffb43', 'eapol_frame': '0103007502010a000000000000000000011b9717293f9d9d6979d94b36dbc9d83418bbce09f72edc1e1ae4fd79821ffda4000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001630140100000fac040100000fac040100000fac023c00'}
@@ -152,9 +151,33 @@ if __name__ == "__main__":
     print("Found password from list:", found)
 
 
-    msg = {'ssid': 'teddy', 'ap_mac': '00:14:6c:7e:40:80', 'client_mac': '00:0f:b5:88:ac:82', 'anonce': '7f752df00ed1f1782c2ecb5fe0d52083513fb26d4d77658d8c27b4fccfb8d41a', 'snonce': 'b4de4d2ed5af65f2143593c6adae64bdb880cbffa370d32eaea1a81407efd849', 'mic': 'ae838aad755c161d0887cd2cf38cae60', 'eapol_frame': '01030077fe010900200000000000000001b4de4d2ed5af65f2143593c6adae64bdb880cbffa370d32eaea1a81407efd8490000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018dd160050f20101000050f20201000050f20201000050f202'}
+    msg = {'ssid': 'test-wnm-rsn', 'ap_mac': '02:00:00:00:03:00', 'client_mac': '02:00:00:00:00:00', 'anonce': '0fc8136c581130fc7b7ae01c35463f0c41d27f8a172f420fc74aa021ac4ca10d', 'snonce': 'a0f9ee918d283ba076e71850d8a68f0b370efa1a9f4bf7afe39cb4ecc26f3f28', 'mic': 'd3d271caef415a1d528c34cf036ed18a', 'eapol_frame': '0103007502010a00000000000000000001a0f9ee918d283ba076e71850d8a68f0b370efa1a9f4bf7afe39cb4ecc26f3f28000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001630140100000fac040100000fac040100000fac020000'}
     print(msg["ssid"])    
     print("Direct check ('12345678'):", verifier.check_pass("12345678", msg))
+    print("Direct check ('test'):", verifier.check_pass("passw", msg))
+    found = gen_pass(msg, path, verifier.check_pass)
+    print("Found password from list:", found)
+
+
+    msg = {'ssid': 'teddy', 'ap_mac': '00:14:6c:7e:40:80', 'client_mac': '00:0f:b5:88:ac:82', 'anonce': '7f752df00ed1f1782c2ecb5fe0d52083513fb26d4d77658d8c27b4fccfb8d41a', 'snonce': 'b4de4d2ed5af65f2143593c6adae64bdb880cbffa370d32eaea1a81407efd849', 'mic': 'ae838aad755c161d0887cd2cf38cae60', 'eapol_frame': '01030077fe010900200000000000000001b4de4d2ed5af65f2143593c6adae64bdb880cbffa370d32eaea1a81407efd8490000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018dd160050f20101000050f20201000050f20201000050f202'}
+    print(msg["ssid"])    
+    print("Direct check ('44445555'):", verifier.check_pass("44445555", msg))
+    print("Direct check ('biscotte'):", verifier.check_pass("biscotte", msg))
+    found = gen_pass(msg, path, verifier.check_pass, start_index=30000)
+    print("Found password from list:", found)
+
+
+    msg = {'ssid': 'linksys', 'ap_mac': '00:0b:86:c2:a4:85', 'client_mac': '00:13:ce:55:98:ef', 'anonce': '579bfba6d15d24e1dbed0f45c2620927fa0f62df66c79b17001414ad08549c0f', 'snonce': 'e8dfa16b8769957d8249a4ec68d2b7641d3782162ef0dc37b014cc48343e8dd6', 'mic': '6d45f3538ead8eca5598c260eefe6f51', 'eapol_frame': '01030079fe010900000000000000000001e8dfa16b8769957d8249a4ec68d2b7641d3782162ef0dc37b014cc48343e8dd6000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001add180050f20101000050f20201000050f20201000050f2022a00'}
+    print(msg["ssid"])    
+    print("Direct check ('dictionary'):", verifier.check_pass("dictionary", msg))
+    print("Direct check ('passw'):", verifier.check_pass("passw", msg))
+    found = gen_pass(msg, path, verifier.check_pass)
+    print("Found password from list:", found)
+    
+
+    msg = {'ssid': '0719', 'ap_mac': '00:1d:0f:5d:d0:ee', 'client_mac': '60:fe:c5:98:a1:f3', 'anonce': '6e4529be252b6c1ca8bc1db7e9cd5bfbf9d4f9297d8a1c552343de4dc428e73e', 'snonce': 'f1518a8e5714475a75a2ad112ee7773a73aa3aa1d508af757ba8457cd4184186', 'mic': '7519c5f33e335823ca4ba185fb46c02a', 'eapol_frame': '0103007502010a00100000000000000001f1518a8e5714475a75a2ad112ee7773a73aa3aa1d508af757ba8457cd4184186000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001630140100000fac020100000fac040100000fac020c00'}
+    print(msg["ssid"])    
+    print("Direct check ('88888888'):", verifier.check_pass("88888888", msg))
     print("Direct check ('passw'):", verifier.check_pass("passw", msg))
     found = gen_pass(msg, path, verifier.check_pass)
     print("Found password from list:", found)
@@ -164,7 +187,28 @@ if __name__ == "__main__":
     print(msg["ssid"])    
     print("Direct check ('12345678'):", verifier.check_pass("12345678", msg))
     print("Direct check ('passw'):", verifier.check_pass("passw", msg))
-    found = gen_pass(msg, path, verifier.check_pass)
+    found = gen_pass(msg, path, verifier.check_pass, start_index=3100000)
     print("Found password from list:", found)
+
+
+    msg = {'ssid': 'Gone_Surfing', 'ap_mac': '00:5f:67:4f:6a:1a', 'client_mac': '1c:bf:ce:17:b0:be', 'anonce': '5706027aa040608050dc586732df808c567a92ee786f02057a9f1ae91a9f93f2', 'snonce': 'b80471c3a874ae834335dc73b4cedc43cb43042e9859d2e711cd0c60ea87e51c', 'mic': 'bfb26d269f26c015b67fbe97450ccbc2', 'eapol_frame': '0103007702010900000000000000000001b80471c3a874ae834335dc73b4cedc43cb43042e9859d2e711cd0c60ea87e51c000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001830160100000fac020100000fac020100000fac0200000000'}
+    print(msg["ssid"])    
+    print("Direct check ('mickeymouse'):", verifier.check_pass("mickeymouse", msg))
+    print("Direct check ('micke'):", verifier.check_pass("micke", msg))
+    found = gen_pass(msg, path, verifier.check_pass, start_index=300000)
+    print("Found password from list:", found) 
+        
+        
+    msg = {'ssid': 'test', 'ap_mac': '00:0d:93:eb:b0:8c', 'client_mac': '00:09:5b:91:53:5d', 'anonce': '54adc644966dc8423d44364a1de9ec22415522bd0555ee718f8a53b8d679470c', 'snonce': 'fe5f0c5b5423815f35fe606720bbb9466d8601a8b4493af4cf5a0317f38c8387', 'mic': '28a8c895b717e57227b6a7eee3e53445', 'eapol_frame': '01030077fe010900200000000000000000fe5f0c5b5423815f35fe606720bbb9466d8601a8b4493af4cf5a0317f38c83870000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018dd160050f20101000050f20201000050f20201000050f2021c7f0188'}
+    print(msg["ssid"])    
+    print("Direct check ('biscotte'):", verifier.check_pass("biscotte", msg))
+    print("Direct check ('BISCOTTE'):", verifier.check_pass("BISCOTTE", msg))
+    found = gen_pass(msg, path, verifier.check_pass, start_index=200000)
+    print("Found password from list:", found) 
+    input("Press Enter to continue...")
+
+
+
+    
 
     

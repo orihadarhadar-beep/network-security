@@ -125,6 +125,7 @@ class deauthentication:
             if has_ack and not has_mic:
                 handshake_info["ap_mac"] = pkt[Dot11].addr2
                 handshake_info["client_mac"] = pkt[Dot11].addr1
+                print(f"AP MAC: {handshake_info['ap_mac']}, Client MAC: {handshake_info['client_mac']}")
                 handshake_info["anonce"] = raw_eapol[17:49].hex()
 
             elif not has_ack and has_mic and handshake_info["snonce"] is None:
@@ -185,7 +186,7 @@ def get_macs(iface,scan_time=15):
 
 
 if __name__ == "__main__":
-    packets = rdpcap("networks\\attacks\\Aircrack-ng\\wpa2-psk-linksys.cap")
+    packets = rdpcap("networks\\attacks\\Aircrack-ng\\shipin.cap")
 
     d = deauthentication()
 
